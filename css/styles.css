@@ -476,7 +476,10 @@ section { scroll-margin-top: calc(var(--header-h) + 12px); }
 .hero__facts {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  /* «Дата» и «место» стоят по общему левому краю, а весь блок — по центру экрана */
+  align-items: flex-start;
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--gutter));
   gap: 22px;
   margin-top: 48px;
   padding: 28px 0;
@@ -523,6 +526,7 @@ section { scroll-margin-top: calc(var(--header-h) + 12px); }
 }
 
 .hero__facts-divider {
+  align-self: center;
   width: 56px;
   height: 1px;
   background: var(--line);
@@ -593,7 +597,9 @@ section { scroll-margin-top: calc(var(--header-h) + 12px); }
 
   .hero__facts {
     flex-direction: row;
+    align-items: center;
     justify-content: center;
+    width: min(calc(100% - 2 * var(--gutter)), var(--container));
     gap: clamp(32px, 5vw, 64px);
     margin-top: clamp(48px, 6vw, 80px);
     padding: 32px 0;
@@ -717,6 +723,8 @@ section { scroll-margin-top: calc(var(--header-h) + 12px); }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  /* На телефоне кнопка и ссылка переносятся на две строки — обе по центру */
+  justify-content: center;
   gap: 18px 28px;
   margin-top: 32px;
 }
@@ -766,6 +774,8 @@ section { scroll-margin-top: calc(var(--header-h) + 12px); }
     align-items: center;
     gap: clamp(48px, 6vw, 96px);
   }
+
+  .venue__actions { justify-content: flex-start; }
 
   .venue__photos { padding-bottom: 84px; }
 }
@@ -1082,10 +1092,11 @@ section { scroll-margin-top: calc(var(--header-h) + 12px); }
 }
 
 .detail svg {
-  grid-row: span 2;
+  /* Иконка стоит в строке заголовка и по вертикали выровнена с ним */
+  grid-row: 1;
+  align-self: center;
   width: 40px;
   height: 40px;
-  margin-top: 1px;
   fill: none;
   stroke: var(--brass);
   stroke-width: 1.1;
@@ -1101,6 +1112,7 @@ section { scroll-margin-top: calc(var(--header-h) + 12px); }
 }
 
 .detail p {
+  grid-column: 2;
   margin-top: 12px;
   font-size: 14.5px;
   line-height: 1.75;
