@@ -221,6 +221,12 @@
     $('#organizerPhone').textContent = formatPhone(CONFIG.organizerPhone);
   }
 
+  var maxLink = $('#organizerMax');
+  if (maxLink) {
+    if (CONFIG.organizerMax) maxLink.href = CONFIG.organizerMax;
+    else maxLink.hidden = true;
+  }
+
   function formatPhone(phone) {
     var d = phone.replace(/\D/g, '');
     return d.length === 11 ? '+' + d[0] + ' (' + d.slice(1, 4) + ') ' + d.slice(4, 7) + '-' + d.slice(7, 9) + '-' + d.slice(9, 11) : phone;
