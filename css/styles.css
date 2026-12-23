@@ -1691,7 +1691,7 @@ body.intro-open { overflow: hidden; }
     padding-inline: 40px;
   }
 
-  .contact-card .btn { align-self: center; padding: 15px 30px; line-height: 1; }
+  .contact-card .btn { padding: 15px 30px; line-height: 1; }
 }
 
 /* ---------- 09. Финальный экран ---------- */
