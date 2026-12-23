@@ -1,5 +1,6 @@
 /* Евгений & Екатерина — логика страницы.
-   Настройки — в js/config.js. Без этого файла страница остаётся читаемой:
+   Настройки — в js/config.js, список гостей — в js/guests.js.
+   Без этого файла страница остаётся читаемой:
    пропадут только появление блоков, таймер и отправка анкеты. */
 (function () {
   'use strict';
@@ -10,6 +11,28 @@
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  /* ---------- Персональное приглашение: ?to=код из js/guests.js ---------- */
+
+  (function () {
+    var code = new URLSearchParams(window.location.search).get('to');
+    if (!code) return;
+    var list = window.WEDDING_GUESTS || {};
+    var key = code.toLowerCase();
+    // Неизвестный код (или совпавший с именем свойства прототипа) — не ошибка:
+    // страница просто остаётся в общем виде
+    var guest = Object.prototype.hasOwnProperty.call(list, key) ? list[key] : null;
+    if (!guest) return;
+
+    var greeting = $('#guestGreeting');
+    if (greeting && guest.name) greeting.textContent = 'Дорогие ' + guest.name + '!';
+
+    // Имя анкеты предзаполняем, но не блокируем — гость может его поправить
+    var form = $('#rsvpForm');
+    if (form && form.elements.name && !form.elements.name.value) {
+      form.elements.name.value = guest.name;
+    }
+  })();
 
   /* ---------- Шапка: фон появляется при прокрутке ---------- */
 
