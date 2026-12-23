@@ -14,6 +14,14 @@
 
   /* ---------- Персональное приглашение: ?to=код из js/guests.js ---------- */
 
+  var intro = $('#intro');
+  // Персональный режим анкеты: включается, когда у гостя из js/guests.js задан
+  // people (список приглашённых любой длины). Код и название приглашения уходят
+  // в отправку анкеты вместе с ответами по каждому человеку
+  var partyPeople = [];
+  var partyCode = '';
+  var partyInvitation = '';
+
   (function () {
     var code = new URLSearchParams(window.location.search).get('to');
     if (!code) return;
@@ -24,15 +32,57 @@
     var guest = Object.prototype.hasOwnProperty.call(list, key) ? list[key] : null;
     if (!guest) return;
 
-    var greeting = $('#guestGreeting');
-    if (greeting && guest.name) greeting.textContent = 'Дорогие ' + guest.name + '!';
+    var greetingText = 'Дорогие ' + guest.name + '!';
+    ['guestGreeting', 'introGreeting'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = greetingText;
+    });
 
     // Имя анкеты предзаполняем, но не блокируем — гость может его поправить
     var form = $('#rsvpForm');
     if (form && form.elements.name && !form.elements.name.value) {
       form.elements.name.value = guest.name;
     }
+
+    if (guest) initPartyForm(guest, key);
+    if (intro) openIntro();
   })();
+
+  /* Opening-экран: карточка поверх страницы, закрывается кнопкой или Escape */
+
+  function openIntro() {
+    intro.hidden = false;
+    document.body.classList.add('intro-open');
+    // Рефлоу, чтобы переход сработал сразу после снятия hidden
+    void intro.offsetWidth;
+    intro.classList.add('is-open');
+
+    var openBtn = $('#introOpen');
+    if (openBtn) openBtn.focus();
+
+    var closing = false;
+    function closeIntro() {
+      if (closing) return;
+      closing = true;
+      intro.classList.remove('is-open');
+      document.body.classList.remove('intro-open');
+      // Дождаться конца перехода прозрачности и убрать слой из потока
+      window.setTimeout(function () { intro.hidden = true; }, reduceMotion ? 0 : 500);
+      document.removeEventListener('keydown', onKey);
+    }
+
+    function onKey(e) {
+      if (e.key === 'Escape') closeIntro();
+      // Внутри карточки единственная интерактивная цель — кнопка: Tab остаётся на ней
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        if (openBtn) openBtn.focus();
+      }
+    }
+
+    document.addEventListener('keydown', onKey);
+    if (openBtn) openBtn.addEventListener('click', closeIntro, { once: true });
+  }
 
   /* ---------- Шапка: фон появляется при прокрутке ---------- */
 
@@ -206,6 +256,82 @@
 
   if (!form) return;
 
+  /* --- Персональная анкета: блок на каждого приглашённого (js/guests.js → people) ---
+     Вызывается из блока персонализации до настройки остальной анкеты, поэтому
+     элементы ищет в документе сама, не полагаясь на переменные ниже. */
+
+  function initPartyForm(guest, code) {
+    var people = Array.isArray(guest && guest.people)
+      ? guest.people.filter(function (p) { return p && String(p).trim(); })
+        .map(function (p) { return String(p).trim(); })
+      : [];
+    var host = document.getElementById('partyFields');
+    var block = document.getElementById('partyBlock');
+    if (!people.length || !host || !block) return; // без people анкета остаётся общей
+    partyPeople = people;
+    partyCode = String(code || '');
+    partyInvitation = String(guest.name || '');
+
+    var formEl = $('#rsvpForm');
+
+    // Поле имени остаётся в форме скрытым: его значение уходит в отправку
+    var nameField = document.getElementById('nameField');
+    if (nameField) nameField.hidden = true;
+
+    // Общие вопросы «придёте?» и «сколько вас?» заменяются персональными блоками:
+    // количество считается само по ответам
+    var attendingField = $('input[name="attending"]', formEl).closest('.field');
+    if (attendingField) attendingField.hidden = true;
+    var guestsField = $('input[name="guests"]', formEl).closest('.field');
+    if (guestsField) guestsField.hidden = true;
+
+    partyPeople.forEach(function (person, i) {
+      var fieldset = document.createElement('fieldset');
+      fieldset.className = 'field';
+
+      var legend = document.createElement('legend');
+      legend.textContent = person;
+      fieldset.appendChild(legend);
+
+      var chips = document.createElement('div');
+      chips.className = 'chips';
+      [['yes', 'Да, с удовольствием!'], ['no', 'К сожалению, не смогу']].forEach(function (pair) {
+        var label = document.createElement('label');
+        label.className = 'chip';
+        var input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'person' + i;
+        input.value = pair[0];
+        var span = document.createElement('span');
+        span.textContent = pair[1];
+        label.appendChild(input);
+        label.appendChild(span);
+        chips.appendChild(label);
+      });
+      fieldset.appendChild(chips);
+
+      var error = document.createElement('p');
+      error.className = 'field__error';
+      error.hidden = true;
+      fieldset.appendChild(error);
+
+      host.appendChild(fieldset);
+    });
+
+    block.hidden = false;
+  }
+
+  function partyAnswers() {
+    return partyPeople.map(function (person, i) {
+      var answer = oneOf('person' + i);
+      return { person: person, coming: answer === 'yes', answered: answer !== '' };
+    });
+  }
+
+  function partyComing() {
+    return partyAnswers().some(function (a) { return a.coming; });
+  }
+
   function checkedValues(name) {
     return $$('input[name="' + name + '"]:checked', form).map(function (i) { return i.value; });
   }
@@ -220,12 +346,14 @@
   /* --- Условные блоки: вопросы для тех, кто придёт --- */
 
   function refreshVisibility() {
-    var coming = oneOf('attending') === 'yes';
+    // В персональной форме «придут» = есть хоть одно личное «да»
+    var coming = partyPeople.length ? partyComing() : oneOf('attending') === 'yes';
     var guests = oneOf('guests');
 
     $('[data-when="attending"]', form).hidden = !coming;
 
-    var withCompany = coming && guests !== '' && guests !== '1';
+    // Общие вопросы про количество и имена остальных — только в общей форме
+    var withCompany = !partyPeople.length && coming && guests !== '' && guests !== '1';
     var namesField = $('[data-when="guests"]', form);
     namesField.hidden = !withCompany;
     form.elements.guestNames.disabled = !withCompany;
@@ -278,17 +406,24 @@
       if (msg) msg.hidden = true;
     });
 
-    if (textValue('name').length < 2) showFieldError(form.elements.name, 'Напишите, пожалуйста, как к вам обращаться');
+    if (partyPeople.length) {
+      // У каждого приглашённого должен быть свой ответ
+      partyAnswers().forEach(function (a, i) {
+        if (!a.answered) showFieldError($('input[name="person' + i + '"]', form), 'Скажите, придёт ли ' + a.person);
+      });
+    } else {
+      if (textValue('name').length < 2) showFieldError(form.elements.name, 'Напишите, пожалуйста, как к вам обращаться');
 
-    var attending = oneOf('attending');
-    if (!attending) showFieldError($('input[name="attending"]', form), 'Выберите один из вариантов');
+      var attending = oneOf('attending');
+      if (!attending) showFieldError($('input[name="attending"]', form), 'Выберите один из вариантов');
 
-    if (attending === 'yes') {
-      var guests = oneOf('guests');
-      if (!guests) showFieldError($('input[name="guests"]', form), 'Укажите, сколько вас будет');
+      if (attending === 'yes') {
+        var guests = oneOf('guests');
+        if (!guests) showFieldError($('input[name="guests"]', form), 'Укажите, сколько вас будет');
 
-      if (guests === '2' || guests === '3 и более') {
-        if (textValue('guestNames').length < 2) showFieldError(form.elements.guestNames, 'Напишите имена тех, кто придёт с вами');
+        if (guests === '2' || guests === '3 и более') {
+          if (textValue('guestNames').length < 2) showFieldError(form.elements.guestNames, 'Напишите имена тех, кто придёт с вами');
+        }
       }
     }
 
@@ -296,28 +431,73 @@
     return !firstInvalid;
   }
 
-  /* --- Сбор ответов --- */
+  /* --- Сбор ответов ---
+     Контракт с приёмщиком (google-apps-script/Code.gs):
+     персональная форма — code, invitation и массив people [{name, attending}],
+     общая — плоские поля name/attending/guests/guestNames. attending — boolean. */
 
   function collect() {
+    var company = form.elements.company ? form.elements.company.value : '';
+
+    if (partyPeople.length) {
+      var answers = partyAnswers();
+      var anyComing = answers.some(function (a) { return a.coming; });
+
+      return {
+        submittedAt: new Date().toISOString(),
+        code: partyCode,
+        invitation: partyInvitation,
+        people: answers.map(function (a) {
+          return { name: a.person, attending: a.coming };
+        }),
+        drinks: anyComing ? checkedValues('drinks').join(', ') : '',
+        parking: anyComing ? oneOf('parking') : '',
+        song: anyComing ? textValue('song') : '',
+        // Скрытое поле-ловушка: люди его не видят, боты заполняют
+        company: company
+      };
+    }
+
     var coming = oneOf('attending') === 'yes';
     return {
       submittedAt: new Date().toISOString(),
+      code: '',
+      invitation: '',
       name: textValue('name'),
-      attending: coming ? 'Да, с удовольствием!' : 'К сожалению, не смогу',
+      attending: coming,
       guests: coming ? oneOf('guests') : '',
       guestNames: coming ? textValue('guestNames') : '',
       drinks: coming ? checkedValues('drinks').join(', ') : '',
       parking: coming ? oneOf('parking') : '',
       song: coming ? textValue('song') : '',
       // Скрытое поле-ловушка: люди его не видят, боты заполняют
-      company: form.elements.company ? form.elements.company.value : ''
+      company: company
     };
   }
 
   function buildMessage(p) {
-    var lines = ['Анкета гостя · Евгений & Екатерина · 17.04.2027', 'Имя: ' + p.name, 'Присутствие: ' + p.attending];
-    if (p.guests) lines.push('Гостей: ' + p.guests);
-    if (p.guestNames) lines.push('Со мной: ' + p.guestNames);
+    var lines = ['Анкета гостя · Евгений & Екатерина · 17.04.2027'];
+    var attendingLine;
+
+    if (p.people && p.people.length) {
+      // Персональная форма: по каждому приглашённому
+      var comingList = p.people.filter(function (g) { return g.attending; })
+        .map(function (g) { return g.name; });
+      var declinedList = p.people.filter(function (g) { return !g.attending; })
+        .map(function (g) { return g.name; });
+
+      lines.push('Приглашение: ' + p.invitation);
+      attendingLine = comingList.length ? 'Да, с удовольствием!' : 'К сожалению, не смогу';
+      if (comingList.length) lines.push('Придут: ' + comingList.join(', ') + ' — ' + comingList.length);
+      if (declinedList.length) lines.push('Не придут: ' + declinedList.join(', '));
+    } else {
+      lines.push('Имя: ' + p.name);
+      attendingLine = p.attending ? 'Да, с удовольствием!' : 'К сожалению, не смогу';
+      if (p.guests) lines.push('Гостей: ' + p.guests);
+      if (p.guestNames) lines.push('Со мной: ' + p.guestNames);
+    }
+
+    lines.splice(1, 0, 'Присутствие: ' + attendingLine);
     if (p.drinks) lines.push('Напитки: ' + p.drinks);
     if (p.parking) lines.push('Парковка: ' + p.parking);
     if (p.song) lines.push('Песня: ' + p.song);
@@ -452,7 +632,7 @@
     // Заполненная ловушка — это бот: показываем «спасибо» и ничего не отправляем
     (payload.company ? Promise.resolve() : sendToSheet(payload))
       .then(function () {
-        showResult(payload.attending === 'Да, с удовольствием!' ? 'yes' : 'no', payload);
+        showResult(payload.attending ? 'yes' : 'no', payload);
       })
       .catch(function (err) {
         // Endpoint не настроен — это не ошибка для гостя, а запасной сценарий

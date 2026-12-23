@@ -8,7 +8,7 @@ window.WEDDING_CONFIG = {
   //
   // Пока пусто, анкета работает в «ручном» режиме: после отправки гость получает
   // готовый текст ответа и может переслать его организатору в Telegram или WhatsApp.
-  rsvpEndpoint: 'https://script.google.com/macros/s/AKfycbxnAY0BG4-dQWQ_WwbnDBF1xjKVolEYCsyPHQoByCWTZy70vIsEhPjIlMGkJPN9DT3yyw/exec',
+  rsvpEndpoint: 'https://script.google.com/macros/s/AKfycbyHitWlSV26uUoutEsHkwgf1Z5NmD4Wbmx1kxFRClDEKJzf_Gp_ZwmCCP8Pzqj0KxRE/exec',
 
   // Фото пары для первого экрана (лучше портретное).
   // Положите файл по этому пути — он подхватится автоматически.

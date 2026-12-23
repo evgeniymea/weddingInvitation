@@ -363,6 +363,11 @@ section { scroll-margin-top: calc(var(--header-h) + 12px); }
   to { opacity: 1; }
 }
 
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
 @media (min-width: 900px) {
   .burger { display: none; }
 
@@ -391,6 +396,125 @@ section { scroll-margin-top: calc(var(--header-h) + 12px); }
 
   .site-nav__cta { padding: 14px 24px; }
 }
+
+/* ---------- 00а. Opening-экран персонального приглашения ---------- */
+
+/* Слой поверх страницы. Появляется только по персональной ссылке (?to=код),
+   до «Открыть приглашение» страница за ним не прокручивается.
+   Без JS или без ?to= слой скрыт — сайт открывается сразу. */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 60; /* выше шапки */
+  display: flex;
+  overflow-y: auto;
+  padding: var(--gutter);
+  background: var(--milk);
+  opacity: 0;
+  transition: opacity 0.45s var(--ease);
+}
+
+.intro.is-open { opacity: 1; }
+
+/* Атрибут hidden должен побеждать display: flex выше — иначе невидимый слой
+   остаётся над страницей и перехватывает клики */
+.intro[hidden] { display: none; }
+
+.intro__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 560px);
+  margin: auto;
+  padding: clamp(36px, 7vw, 64px) clamp(24px, 6vw, 56px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--milk-3);
+  box-shadow: 0 40px 80px -56px rgba(59, 35, 24, 0.4);
+  text-align: center;
+  transform: translateY(14px);
+  transition: transform 0.45s var(--ease);
+}
+
+.intro.is-open .intro__card { transform: none; }
+
+.intro__greeting {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.9rem, 5.2vw, 3rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--chocolate);
+}
+
+/* Пунктир маршрута — как между разделами, но маленький; прочерчивается один раз */
+.intro__route {
+  width: min(72vw, 320px);
+  height: 24px;
+  margin: 30px 0 26px;
+}
+
+.intro__route path {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-dasharray: 100 100; /* путь размечен pathLength="100" */
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 1.4s var(--ease) 0.25s;
+}
+
+.intro.is-open .intro__route path { stroke-dashoffset: 0; }
+
+.intro__dot {
+  fill: var(--terracotta);
+  opacity: 0;
+  transition: opacity 0.4s var(--ease) 0.35s;
+}
+
+.intro__dot--hollow {
+  fill: var(--milk-3);
+  stroke: var(--terracotta);
+  stroke-width: 1.5;
+}
+
+.intro.is-open .intro__dot { opacity: 1; }
+
+.intro__names {
+  padding-left: 0.42em;
+  font: 500 clamp(12px, 2.4vw, 15px)/1.4 var(--font-sans);
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--chocolate);
+}
+
+.intro__names .amp {
+  margin: 0 -0.04em;
+  font-size: 0.82em;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0;
+  color: var(--terracotta);
+  vertical-align: 0.06em;
+}
+
+.intro__meta {
+  margin-top: 10px;
+  padding-left: 0.36em;
+  font: 500 clamp(10px, 2.2vw, 12px)/1.4 var(--font-sans);
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.intro .btn { margin-top: 34px; }
+
+/* Стрелка кнопки смотрит вниз — и на hover уходит вниз, а не по диагонали */
+.intro .btn:hover svg { transform: translateY(3px); }
+
+body.intro-open { overflow: hidden; }
 
 /* ---------- 01. Первый экран ---------- */
 
@@ -1150,6 +1274,95 @@ section { scroll-margin-top: calc(var(--header-h) + 12px); }
 
 .form__group[hidden] { display: none; }
 
+/* Персональный список «Кто придёт?» — по строке на приглашённого из js/guests.js.
+   Отдельная панель, чтобы чипы участников читались списком гостей, а не вопросами. */
+.form__party {
+  padding: clamp(16px, 3vw, 26px) clamp(18px, 3vw, 28px) clamp(4px, 1.5vw, 8px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--milk);
+}
+
+.form__party[hidden] { display: none; }
+
+.form__party-title {
+  margin-bottom: 6px;
+  font: 500 11px/1.4 var(--font-sans);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--terracotta);
+}
+
+/* Строка участника: имя над чипами; поля разделены латунными линиями,
+   как «факты» на первом экране */
+.form__party .field {
+  gap: 12px;
+  padding-block: 14px;
+}
+
+/* Разделитель — по нижней грани: верхняя перерезается легендой fieldset */
+.form__party .field:not(:last-child) { border-bottom: 1px solid var(--line); }
+
+.form__party .field legend {
+  font-family: var(--font-display);
+  font-size: clamp(19px, 2.6vw, 22px);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-transform: none;
+  color: var(--chocolate);
+}
+
+.form__party .field legend::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 11px;
+  border-radius: 50%;
+  background: var(--terracotta);
+}
+
+/* Детали вечера — вторичная секция: появляется, когда есть кого расспрашивать */
+.form__details {
+  padding: clamp(20px, 3.5vw, 32px);
+  border-radius: var(--radius);
+  background: var(--milk-2);
+}
+
+.form__details[hidden] { display: none; }
+
+.form__details:not([hidden]) {
+  display: grid;
+  gap: 28px;
+  animation: rise-in 0.35s var(--ease);
+}
+
+.form__details-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 2px;
+  font: 500 11px/1.4 var(--font-sans);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--terracotta);
+}
+
+.form__details-title svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--terracotta);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Мультивыбор напитков чуть отличается от выбора «да/нет» — скруглённее */
+.form__details input[type="checkbox"] + span { border-radius: 16px; }
+
 .field {
   display: grid;
   gap: 10px;
@@ -1554,6 +1767,6 @@ section { scroll-margin-top: calc(var(--header-h) + 12px); }
 /* ---------- Печать (на случай, если кто-то захочет сохранить) ---------- */
 
 @media print {
-  .site-header, .floating-cta, .route { display: none !important; }
+  .site-header, .floating-cta, .route, .intro { display: none !important; }
   .js .reveal { opacity: 1; transform: none; }
 }

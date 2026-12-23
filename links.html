@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ссылки для гостей — служебная страница</title>
+<style>
+  body {
+    margin: 0;
+    padding: 48px 20px;
+    background: #F5F1E9;
+    color: #3B2318;
+    font: 400 15px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { margin: 0 0 8px; font-size: 22px; }
+  .note { margin: 0 0 28px; font-size: 13.5px; color: #7C6B60; }
+  .guest {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid rgba(189, 164, 123, 0.55);
+  }
+  .who { min-width: 170px; }
+  .who strong { display: block; font-size: 15px; }
+  .who code { font-size: 12.5px; color: #A75D49; }
+  .url {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 13.5px;
+    color: #4B3B31;
+  }
+  button {
+    flex: none;
+    padding: 8px 16px;
+    border: 1px solid rgba(189, 164, 123, 0.7);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #3B2318;
+    cursor: pointer;
+  }
+  button:hover { border-color: #A75D49; color: #A75D49; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ссылки для гостей</h1>
+  <p class="note">Служебная страница, на сайт не публикуется. Список читается из
+  <code>js/guests.js</code>, адрес сайта — из <code>js/config.js</code>:
+  добавили гостя — просто обновите эту страницу.</p>
+  <div id="list"></div>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/guests.js"></script>
+<script>
+(function () {
+  var base = (window.WEDDING_CONFIG && window.WEDDING_CONFIG.siteUrl) || '';
+  var guests = window.WEDDING_GUESTS || {};
+  var list = document.getElementById('list');
+
+  function copy(text, button) {
+    var done = function () {
+      button.textContent = 'Скопировано';
+      window.setTimeout(function () { button.textContent = 'Скопировать'; }, 2000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else {
+      fallback();
+    }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (err) { /* можно выделить вручную */ }
+      document.body.removeChild(ta);
+    }
+  }
+
+  Object.keys(guests).forEach(function (code) {
+    var guest = guests[code] || {};
+    var url = base + '?to=' + encodeURIComponent(code);
+
+    var row = document.createElement('div');
+    row.className = 'guest';
+
+    var who = document.createElement('div');
+    who.className = 'who';
+    var name = document.createElement('strong');
+    name.textContent = guest.name || code;
+    var key = document.createElement('code');
+    key.textContent = '?to=' + code;
+    who.appendChild(name);
+    who.appendChild(key);
+
+    var link = document.createElement('div');
+    link.className = 'url';
+    link.textContent = url;
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Скопировать';
+    button.addEventListener('click', function () { copy(url, button); });
+
+    row.appendChild(who);
+    row.appendChild(link);
+    row.appendChild(button);
+    list.appendChild(row);
+  });
+
+  if (!list.children.length) {
+    list.textContent = 'Список пуст — добавьте гостей в js/guests.js.';
+  }
+})();
+</script>
+</body>
+</html>
