@@ -550,6 +550,10 @@ body.intro-open { overflow: hidden; }
   object-position: 50% 25%;
 }
 
+/* Фото вставляется первым ребёнком (см. js/main.js) — когда оно загрузилось,
+   заглушка после него скрывается, иначе рисуется поверх фото */
+.hero__photo img ~ * { display: none; }
+
 .hero__photo img { animation: fade-in 0.8s var(--ease); }
 
 .hero__names {
